@@ -214,3 +214,14 @@ def test_basic_turkish_cleaners() -> None:
 )
 def test_italian_abbreviations(text: str, expected: str) -> None:
     assert italian_cleaners(text) == expected
+
+
+def test_currency_with_scale_word() -> None:
+    assert english_cleaners("$1.5 million") == "one point five million dollars"
+    assert english_cleaners("A $2.3 billion budget") == "a two point three billion dollars budget"
+    assert english_cleaners("€4 Million") == "four million euros"
+
+
+def test_comma_lists_are_not_thousands() -> None:
+    assert english_cleaners("1,000,000 copies") == "one million copies"
+    assert english_cleaners("chapters 1,2") == "chapters one,two"

@@ -22,9 +22,10 @@ def _expand_num(n: int) -> str:
     return cast(str, _get_inflect().number_to_words(n))  # ty: ignore[invalid-argument-type]
 
 
-_comma_number_re = re.compile(r"([0-9][0-9\,]+[0-9])")
+# Only commas that group thousands ("1,234,567"), not lists such as "1,2,3"
+_comma_number_re = re.compile(r"(?<![0-9,])([0-9]{1,3}(?:,[0-9]{3})+)(?![0-9])")
 _decimal_number_re = re.compile(r"(-?[0-9]+)\.([0-9]+)")
-_currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)")
+_currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)(?:\s+(thousand|million|billion|trillion)\b)?", re.IGNORECASE)
 _ordinal_re = re.compile(r"[0-9]+(st|nd|rd|th)")
 # A leading "-" is a minus sign only when it does not follow a word character,
 # so "COVID-19" and "pages 10-20" keep the hyphen as a separator
@@ -90,6 +91,10 @@ def _expand_currency(m: re.Match) -> str:
     unit = m.group(1)
     currency = currencies[unit]
     value = m.group(2)
+    scale = m.group(3)
+    if scale:
+        # "$1.5 million" is one point five million dollars, not "one dollar fifty cents million"
+        return f"{value} {scale.lower()} {currency[2]}"
     return __expand_currency(value, currency)
 
 
